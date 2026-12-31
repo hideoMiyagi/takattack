@@ -36,6 +36,7 @@ export class Listener {
   // 再生ボタンが押されてから呼ぶ(ブラウザの自動再生制限のため)
   start() {
     if (!this.ctx) {
+      try { navigator.audioSession.type = 'playback'; } catch { /* 未対応のブラウザ */ } // iPhone の消音スイッチが入っていても曲を鳴らす
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       this.an = this.ctx.createAnalyser();
       this.an.fftSize = FFT; this.an.smoothingTimeConstant = 0; this.an.minDecibels = MIN_DB; this.an.maxDecibels = MAX_DB;

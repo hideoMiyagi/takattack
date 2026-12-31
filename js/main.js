@@ -32,30 +32,45 @@ function select(i) {
   progress();
 }
 // ページを開いたら自動で始める。音をブラウザに止められたら、音なしで踊り始め、最初の操作で頭から音を出す
-let starting = false; // 音ありで始められるか試している間
+let acted = false;    // 見る人が一度でも操作したか。操作したら自動開始の処理は手を引く
+let pending = false;  // 音が出るのを待っている間
+let begun = 0;        // 最後に音が出始めた時刻
+const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|Mobile/.test(navigator.userAgent);
 async function autoplay() {
-  if (!tracks.length || calm.matches) return;
-  const src = audio.src, quit = () => !audio.paused || audio.src !== src;
-  try {
-    starting = true;
+  hint();
+  if (!tracks.length || calm.matches || acted) return;
+  const src = audio.src, quit = () => acted || audio.src !== src;
+  // スマホでは音ありの自動再生を試さない。LINE などのアプリ内では「再生できた」ことになっても聞こえない場合があり、最初のタップが停止になってしまう
+  if (!touch) try {
     await audio.play();
     await Promise.race([snd.start(), new Promise((r) => setTimeout(r, 400))]);
-    if (snd.ctx.state === 'running') return;
-    if (navigator.userActivation?.hasBeenActive) return; // 待っている間に操作された
+    if (snd.ctx.state === 'running' || quit()) return;
     audio.pause(); audio.currentTime = 0;
-  } catch { /* 自動再生が許可されていない */ } finally { starting = false; }
+  } catch { /* 自動再生が許可されていない */ }
   if (quit()) return;
   await snd.mime(src).catch(() => {});
   if (quit()) snd.loud(); else hint();
 }
-const hint = () => { $('hint').hidden = !snd.silent; $('play').textContent = snd.silent ? '音を出して再生' : audio.paused ? '再生' : '一時停止'; };
+const hint = () => {
+  $('hint').hidden = pending || !tracks.length || !(snd.silent || audio.paused); $('hint').textContent = acted && !snd.silent ? 'Tap to play' : 'Tap for sound';
+  $('play').textContent = snd.silent ? '音を出して再生' : audio.paused ? '再生' : '一時停止';
+};
 async function play(from) {
-  if (snd.silent) { snd.loud(); audio.currentTime = from || 0; }
-  hint();
-  try { say(''); await snd.start(); await audio.play(); }
+  acted = pending = true; say('');
+  if (snd.silent) audio.currentTime = from || 0;
+  // iPhone は操作の直後に呼ばないと音を許可しないので、待たずに両方を始める。音が出るまでは音なしの踊りを続ける
+  const track = audio.src;
+  try { snd.start().catch(() => {}); hint(); await audio.play(); snd.loud(); begun = performance.now(); }
   catch (e) { if (e.name !== 'AbortError') say('再生できませんでした。もう一度押してください。'); }
+  if (audio.src === track) pending = false;
+  hint();
 }
-const toggle = () => { if (tracks.length) audio.paused || starting ? play() : audio.pause(); };
+// 音が出るのを待つ間と出た直後のタップは、続けて押しただけとみなして止めない
+const toggle = () => {
+  if (!tracks.length || pending) return;
+  if (audio.paused || snd.silent || !acted && snd.ctx?.state !== 'running') play();
+  else if (performance.now() - begun > 700) { acted = true; audio.pause(); }
+};
 const go = (i, start = !audio.paused || snd.silent) => { if (!tracks.length) return; select(i); if (start) play(); };
 function progress() {
   const at = snd.silent ? snd.time : audio.currentTime;
@@ -83,7 +98,7 @@ addEventListener('keydown', (e) => {
 });
 
 // 人形はつかんで動かせる。動かさずに離せば再生 / 停止
-let held = null;
+let held = null, dragged = false;
 const at = (e) => cam.unproject(e.offsetX, e.offsetY);
 stage.addEventListener('pointerdown', (e) => {
   if (held) return;
@@ -94,11 +109,14 @@ stage.addEventListener('pointerdown', (e) => {
 stage.addEventListener('pointermove', (e) => {
   if (!held) { stage.classList.toggle('can-grab', !!puppet.pick(...at(e))); return; }
   if (e.pointerId !== held.id) return;
-  if (Math.hypot(e.clientX - held.x, e.clientY - held.y) > 6) held.moved = true;
+  if (Math.hypot(e.clientX - held.x, e.clientY - held.y) > (e.pointerType === 'touch' ? 12 : 6)) held.moved = true;
   if (held.moved && held.n) { stage.classList.add('grabbing'); puppet.drag(held.n, ...at(e)); }
 });
-const drop = (e) => { if (!held || e.pointerId !== held.id) return; if ((!held.moved || snd.silent) && e.type === 'pointerup') toggle(); held = null; puppet.release(); stage.classList.remove('grabbing'); };
+const drop = (e) => { if (!held || e.pointerId !== held.id) return; dragged = held.moved; if (dragged && snd.silent && e.type === 'pointerup') toggle(); held = null; puppet.release(); stage.classList.remove('grabbing'); };
 stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
+stage.addEventListener('click', () => { if (!dragged) toggle(); }); // iPhone で音が確実に許可されるのは click
+// 電話や画面ロックから戻ったとき、曲が続いているのに音だけ止まったままになるのを防ぐ
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !audio.paused && snd.ctx) snd.start().catch(() => {}); });
 
 let last = 0;
 function frame(t) {
