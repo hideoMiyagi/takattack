@@ -1,7 +1,7 @@
-import { fetched } from './fetched.js?v=399fb362';
+import { fetched } from './fetched.js?v=a3a72376';
 // 切り抜き人形。写真そのものは変形させず、関節の角度だけで動かす
-import { parts, mini, outfits, options } from './rig-config.js?v=399fb362';
-import { placeholders } from './placeholder.js?v=399fb362';
+import { parts, mini, outfits, lightOf, options } from './rig-config.js?v=a3a72376';
+import { placeholders } from './placeholder.js?v=a3a72376';
 
 const RES = 1.6, INK = '#1c1216', RAD = Math.PI / 180;
 const LEN = { head: 400, torso: 285, upperArmL: 163, upperArmR: 163, foreArmL: 186, foreArmR: 186, thighL: 166, thighR: 166, shinL: 200, shinR: 200 };
@@ -42,6 +42,28 @@ function soles({ img, x, y }) {
   const { width: w, height: h } = img, d = img.getContext('2d').getImageData(0, 0, w, h).data, pts = [];
   for (let i = 0; i < w; i += 6) for (let j = h - 1; j > h * .4; j--) if (d[(j * w + i) * 4 + 3] > 128) { pts.push([i / RES + x, j / RES + y]); break; }
   return pts;
+}
+// 部屋の光を当てる。side: 'L'/'R'=その側の腕や脚, 'body'=胴(あごの影も付ける), 'head'=顔
+function relight(src, light, side) {
+  const { width: w, height: h } = src, c = canvas(w, h), g = c.getContext('2d'); g.drawImage(src, 0, 0);
+  const fill = (mode, style) => { g.globalCompositeOperation = mode; g.fillStyle = style; g.fillRect(0, 0, w, h); };
+  const fade = (x0, y0, x1, y1, color, a) => { const s = g.createLinearGradient(x0, y0, x1, y1), hex = (v) => color + Math.round(v * 255).toString(16).padStart(2, '0'); s.addColorStop(0, hex(a)); s.addColorStop(.4, hex(a * .45)); s.addColorStop(1, hex(0)); return s; };
+  fill('multiply', light.base);
+  const { left: l, right: r, top: t } = light;
+  // もとの色に掛かる光を主に、つやを少しだけ足す(黒い髪や服が白くかすまないように)
+  const beam = (x0, y0, x1, y1, [color, a], k = 1) => {
+    const lit = canvas(w, h), q = lit.getContext('2d'); q.drawImage(src, 0, 0);
+    q.globalCompositeOperation = 'multiply'; q.fillStyle = color; q.fillRect(0, 0, w, h);
+    q.globalCompositeOperation = 'destination-in'; q.fillStyle = fade(x0, y0, x1, y1, '#000000', Math.min(1, a * k)); q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(src, 0, 0);
+    g.globalCompositeOperation = 'lighter'; g.drawImage(lit, 0, 0);
+    fill('screen', fade(x0, y0, x1, y1, color, a * k * .12));
+  };
+  if (side === 'head' || side === 'body') {
+    if (l) beam(0, 0, w * .5, 0, l); if (r) beam(w, 0, w * .5, 0, r); if (t) beam(0, 0, 0, h * .5, t);
+    if (side === 'body') fill('multiply', fade(0, h * .12, 0, h * .5, '#1c1216', .6));
+  } else { const b = side === 'L' ? l : r; if (b) beam(side === 'L' ? 0 : w, 0, side === 'L' ? w * 1.4 : -w * .4, 0, b, .6); }
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(src, 0, 0);
+  return c;
 }
 function makeHead(def, len, outline) {
   const p = place(def.image, def.neck, def.top, len, -1);
@@ -242,13 +264,14 @@ export class MiniPuppet extends Puppet {
   k = { head: .5, hop: .7, x: .5, sink: 30 };
   rest = pose(1, 14, [9, 4], [17, -14], [1, -1], [1, -1]);
 
-  sets = new Map();
+  sets = new Map(); face = mini.faces[new URLSearchParams(location.search).get('face')] || mini.faces[mini.face];
   // 服1着ぶんのパーツを読んで組み立てる。一度作ったら使い回す
-  dress(body) {
-    if (!this.sets.has(body)) this.sets.set(body, this.build(body).catch((e) => { this.sets.delete(body); throw e; }));
-    return this.sets.get(body);
+  dress(title) {
+    const body = this.look(title), key = this.face.lit ? title : body;
+    if (!this.sets.has(key)) this.sets.set(key, this.build(body, lightOf(title)).catch((e) => { this.sets.delete(key); throw e; }));
+    return this.sets.get(key);
   }
-  async build(body) {
+  async build(body, light) {
     const P = body.parts, files = {}, art = {}, len = {}; let at;
     await Promise.all([...new Set([...Object.values(P), ...(body.reach ? [body.reach] : [])].map((d) => d.src))].map(async (src) => { files[src] = await load(src); }));
     const unit = mini.bodySize / (body.soleY - P.torso.neck[1]);
@@ -264,21 +287,24 @@ export class MiniPuppet extends Puppet {
       const f = body.reach, d = this.cut(files[f.src], f), l = Math.hypot(d.to[0] - d.from[0], d.to[1] - d.from[1]) * f.size;
       art.reach = trim(cutout(place(d.image, d.from, d.to, l * 2, 1), 0)); len.reach = l;
     }
+    if (this.face.lit) for (const n in art) art[n].img = relight(art[n].img, light, n === 'torso' ? 'body' : n === 'reach' ? 'L' : n.slice(-1));
+    this.photo ||= load(this.face.src); const image = await this.photo;
+    if (this.face.lit) art.head = makeHead({ ...this.face, image: relight(image, light, 'head') }, mini.headSize, 0);
+    else art.head = this.head ||= makeHead({ ...this.face, image }, mini.headSize, 0);
     return { body, art, len, at };
   }
-  put({ body, art, len, at }) { this.body = body; this.art = { ...art, head: this.head }; this.len = len; this.at = at; }
+  put({ body, art, len, at }) { this.body = body; this.art = art; this.len = len; this.at = at; }
   // 曲に合わせて着替える。soon=次に来そうな曲の服は先に読んでおく
   look(title) { return this.base === mini.toy && outfits[title] || this.base; }
   async song(title, soon = []) {
-    const body = this.want = this.look(title), set = await this.dress(body);
-    if (this.want === body && this.body !== body) this.put(set);
-    for (const t of soon) this.dress(this.look(t)).catch(() => {});
+    this.want = title; const set = await this.dress(title);
+    if (this.want !== title) return;
+    if (this.art !== set.art) this.put(set);
+    if (this.face.lit) for (const k of this.sets.keys()) if (k !== title && !soon.includes(k)) this.sets.delete(k); // スマホのメモリを使いすぎないよう、前後の曲だけ残す
+    for (const t of soon) this.dress(t).catch(() => {});
   }
   async init(title) {
-    const face = mini.faces[new URLSearchParams(location.search).get('face')] || mini.faces[mini.face];
-    const [set, image] = await Promise.all([this.dress(this.look(title)), load(face.src)]);
-    this.head = makeHead({ ...face, image }, mini.headSize, 0);
-    this.put(set); this.reset();
+    this.put(await this.dress(title)); this.reset();
   }
   reset() { this.left = 0; this.wait = 3; this.reachV = 0; this.turn = 0; super.reset(); }
   nextPose() {

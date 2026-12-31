@@ -57,9 +57,10 @@ export const mini = {
     soleY: 1615,      // 直立画像の靴底の高さ
   },
   // 顔写真。neck=あごの先, top=頭のてっぺん, mouth=唇の合わせ目(ここで上下に割れて動く)
-  face: 'shades', // 'shades'=サングラスあり, 'plain'=なし。URL の末尾に ?face=plain を付けると見比べられる
+  face: 'studio', // 'shades'=サングラスあり, 'plain'=なし。URL の末尾に ?face=plain を付けると見比べられる
   faces: {
     shades: { src: 'parts/head-shades-0.webp', neck: [248, 690], top: [248, 9], mouth: [248, 531] },
+    studio: { src: 'parts/head-studio.webp', neck: [520, 1353], top: [520, 6], mouth: [520, 1063], lit: true }, // スタジオ照明で撮ったように整えた実写の顔
     plain: { src: 'parts/head-plain-0.webp', neck: [252, 703], top: [252, 9], mouth: [252, 542] },
   },
   bodySize: 410,    // 首から靴底まで。全体の高さは約1100
@@ -93,3 +94,15 @@ export const outfits = {
   Vibes: outfit('nylon', '#0f766f', { torso: torso([[307, 414], [340, 445], [340, 500], [337, 540], [331, 575], [323, 600], [324, 625], [334, 640], [335, 656], [342, 660]], [[571, 416], [534, 443], [534, 510], [539, 550], [547, 590], [552, 610], [549, 628], [543, 640], [542, 656], [538, 661]]) }),
   Sunsetbeach: outfit('aloha', '#0d5563', { torso: torso([[331, 398], [338, 430], [340, 480], [338, 540], [335, 575], [331, 610], [326, 650], [333, 655], [341, 658]], [[548, 400], [538, 430], [533, 470], [535, 520], [540, 570], [545, 610], [548, 645], [544, 655], [538, 660]]), upperArmL: sleeve, upperArmR: sleeve, foreArmL: bare, foreArmR: bareMic }),
 };
+
+// 部屋の光。lit の顔のとき、顔と体に当てる。base=全体の明るさと色, left/right/top=[色, 強さ]
+const HOME = { base: '#f4e4c8', top: ['#ffb070', .12] };
+export const lights = {
+  SUIYOUBI: { base: '#eceee6', top: ['#ffffff', .06], right: ['#ffd9a0', .4] },
+  '10YA': { base: '#d8bf9c', top: ['#ffb868', .2] },
+  LazyAfternoon: { base: '#fff4e2', top: ['#fff0d0', .16] },
+  YORUNOYAMI: { base: '#7e82b2', left: ['#2f8cff', 1], right: ['#b45cff', 1] },
+  Vibes: { base: '#efd8b4', top: ['#ffd070', .16] },
+  Sunsetbeach: { base: '#e2bba4', left: ['#ff9a50', .55], right: ['#ff9a50', .55] },
+};
+export const lightOf = (title) => lights[title] || HOME;
