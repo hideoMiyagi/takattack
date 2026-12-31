@@ -1,11 +1,10 @@
-import { Listener } from './audio.js?v=bb15087d';
-import { Puppet, MiniPuppet } from './puppet.js?v=bb15087d';
-import { Room } from './room.js?v=bb15087d';
-import { Camera } from './camera.js?v=bb15087d';
-import { fetched } from './fetched.js?v=bb15087d';
-import { Film } from './film.js?v=bb15087d';
-import { Lettering } from './lettering.js?v=bb15087d';
-import { Lyrics } from './lyrics.js?v=bb15087d';
+import { Listener } from './audio.js?v=678380de';
+import { Puppet, MiniPuppet } from './puppet.js?v=678380de';
+import { Room } from './room.js?v=678380de';
+import { Camera } from './camera.js?v=678380de';
+import { Film } from './film.js?v=678380de';
+import { Lettering } from './lettering.js?v=678380de';
+import { Lyrics } from './lyrics.js?v=678380de';
 
 const $ = (id) => document.getElementById(id);
 const audio = $('audio'), stage = $('stage'), g = stage.getContext('2d'), seek = $('seek'), list = $('list'), title = $('title');
@@ -27,6 +26,7 @@ function select(i) {
   now = (i + tracks.length) % tracks.length;
   const t = tracks[now];
   audio.src = t.src; name.set(t.title); lyrics.set(t.lyrics);
+  room.song(t.title, [1, -1].map((n) => tracks[(now + n + tracks.length) % tracks.length].title)).catch((e) => say(e.message));
   document.title = `${t.title} | TAKATTACK`;
   [...list.querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-current', n === now));
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'TAKATTACK' });
@@ -83,6 +83,10 @@ function progress() {
 const openList = (o) => { list.hidden = !o; title.setAttribute('aria-expanded', o); };
 
 $('play').onclick = toggle;
+for (const [id, step] of [['prev', -1], ['next', 1]]) {
+  $(id).onclick = () => { openList(false); go(now + step, true); };
+  $(id).onmousedown = (e) => e.preventDefault(); // 押したあともスペースキーで再生 / 停止できるよう、フォーカスを移さない
+}
 title.onclick = () => openList(list.hidden);
 seek.oninput = () => { seeking = true; progress(); };
 seek.onchange = () => { const t = seek.value / 1000 * (audio.duration || 0); seeking = false; if (snd.silent) play(t); else if (audio.duration) audio.currentTime = t; };
@@ -145,11 +149,10 @@ document.fonts ? document.fonts.load('400 40px "Sedgwick Ave Display"', 'Loading
 try {
   await document.fonts?.load('900 104px "Zen Kaku Gothic New"', '顔').catch(() => {});
   await puppet.init();
-  tracks = await (await fetch('tracks.json')).json();
-  for (const t of tracks) t.src = await fetched(t.src);
+  tracks = await (await fetch('tracks.json?v=678380de')).json();
   if (!tracks.length) throw new Error('曲がありません。public/music に音声ファイルを入れてください。');
   tracks.forEach((t, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = t.title; b.onclick = () => { openList(false); go(i, true); title.focus(); }; li.append(b); list.append(li); });
-  if (tracks.length < 2) title.disabled = true;
+  if (tracks.length < 2) title.disabled = true; else $('skip').hidden = false;
   select(0);
 } catch (e) { say(e.message); console.error(e); }
 await size(); addEventListener('resize', size);

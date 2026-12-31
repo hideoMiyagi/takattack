@@ -48,7 +48,9 @@ export class Listener {
   }
   // 音は出さずに、曲を解析しながら進める
   async mime(src) {
-    const buf = await (await fetch(src)).arrayBuffer(), song = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(buf);
+    // 音を出すまでのつなぎなので、曲の頭の1分ほどだけ読む。途中で切れると読めない形式なら全部読む
+    const read = async (headers) => new OfflineAudioContext(2, 1, 44100).decodeAudioData(await (await fetch(src, { headers })).arrayBuffer());
+    const song = await read({ Range: 'bytes=0-2399999' }).catch(() => read({}));
     const l = song.getChannelData(0), r = song.numberOfChannels > 1 ? song.getChannelData(1) : l;
     this.pcm = l.map((v, i) => (v + r[i]) / 2); this.rate = song.sampleRate; this.mimed = new Uint8Array(FFT / 2);
     this.time = 0; this.silent = true;

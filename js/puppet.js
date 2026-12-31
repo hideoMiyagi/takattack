@@ -1,7 +1,7 @@
-import { fetched } from './fetched.js?v=bb15087d';
+import { fetched } from './fetched.js?v=678380de';
 // 切り抜き人形。写真そのものは変形させず、関節の角度だけで動かす
-import { parts, mini, options } from './rig-config.js?v=bb15087d';
-import { placeholders } from './placeholder.js?v=bb15087d';
+import { parts, mini, options } from './rig-config.js?v=678380de';
+import { placeholders } from './placeholder.js?v=678380de';
 
 const RES = 1.6, INK = '#1c1216', RAD = Math.PI / 180;
 const LEN = { head: 400, torso: 285, upperArmL: 163, upperArmR: 163, foreArmL: 186, foreArmR: 186, thighL: 166, thighR: 166, shinL: 200, shinR: 200 };
@@ -259,8 +259,8 @@ export class MiniPuppet extends Puppet {
       const f = this.body.reach, d = this.cut(await load(f.src), f), l = Math.hypot(d.to[0] - d.from[0], d.to[1] - d.from[1]) * f.size;
       this.art.reach = trim(cutout(place(d.image, d.from, d.to, l * 2, 1), 0)); this.len.reach = l;
     }
-    const h = mini.head ? { ...mini.head, image: await load(mini.head.src) } : placeholders.miniHead();
-    this.art.head = makeHead(h, mini.headSize, 0);
+    const face = mini.faces[new URLSearchParams(location.search).get('face')] || mini.faces[mini.face];
+    this.art.head = makeHead({ ...face, image: await load(face.src) }, mini.headSize, 0);
     this.reset();
   }
   reset() { this.left = 0; this.wait = 3; this.reachV = 0; this.turn = 0; super.reset(); }

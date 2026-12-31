@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KIMARI | TAKATTACK</title>
+<title>TAKATTACK</title>
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="description" content="TAKATTACKの曲を、ミニチュアの部屋で聴く。">
 <meta name="theme-color" content="#ffffff">
@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sedgwick+Ave+Display&family=Yusei+Magic&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=bb15087d">
+<link rel="stylesheet" href="style.css?v=678380de">
 </head>
 <body>
 <h1 class="sr">TAKATTACK</h1>
@@ -21,6 +21,10 @@
 
 <div class="bar" role="group" aria-label="プレイヤー">
   <button id="play" class="play">再生</button>
+  <div id="skip" class="skip" hidden>
+    <button id="prev" aria-label="前の曲"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.4 2.6 3 10.3l13.8 7.3z"/></svg></button>
+    <button id="next" aria-label="次の曲"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.4 2.3 17 9.8 3.2 17.5z"/></svg></button>
+  </div>
   <button id="title" class="title" aria-expanded="false" aria-controls="list"><span></span></button>
   <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="再生位置">
   <output id="time" aria-label="残り時間">-0:00</output>
@@ -31,6 +35,6 @@
 <canvas id="film" aria-hidden="true"></canvas>
 <p id="msg" class="msg" role="status" hidden></p>
 <audio id="audio" preload="metadata"></audio>
-<script type="module" src="js/main.js?v=bb15087d"></script>
+<script type="module" src="js/main.js?v=678380de"></script>
 </body>
 </html>

@@ -56,7 +56,12 @@ export const mini = {
     },
     soleY: 1615,      // 直立画像の靴底の高さ
   },
-  head: { src: 'parts/head.png', neck: [385, 1021], top: [385, 19], mouth: [375, 772] }, // neck=あごの先, top=頭のてっぺん, mouth=唇の合わせ目
+  // 顔写真。neck=あごの先, top=頭のてっぺん, mouth=唇の合わせ目(ここで上下に割れて動く)
+  face: 'shades', // 'shades'=サングラスあり, 'plain'=なし。URL の末尾に ?face=plain を付けると見比べられる
+  faces: {
+    shades: { src: 'parts/head-shades-0.webp', neck: [248, 690], top: [248, 9], mouth: [248, 531] },
+    plain: { src: 'parts/head-plain-0.webp', neck: [252, 703], top: [252, 9], mouth: [252, 542] },
+  },
   bodySize: 410,    // 首から靴底まで。全体の高さは約1100
   headSize: 690,    // あごから頭のてっぺんまで
 };
