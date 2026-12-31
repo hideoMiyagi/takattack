@@ -1,7 +1,7 @@
-import { fetched } from './fetched.js?v=e07ba1e2';
+import { fetched } from './fetched.js?v=466132f7';
 // 切り抜き人形。写真そのものは変形させず、関節の角度だけで動かす
-import { parts, mini, options } from './rig-config.js?v=e07ba1e2';
-import { placeholders } from './placeholder.js?v=e07ba1e2';
+import { parts, mini, options } from './rig-config.js?v=466132f7';
+import { placeholders } from './placeholder.js?v=466132f7';
 
 const RES = 1.6, INK = '#1c1216', RAD = Math.PI / 180;
 const LEN = { head: 400, torso: 285, upperArmL: 163, upperArmR: 163, foreArmL: 186, foreArmR: 186, thighL: 166, thighR: 166, shinL: 200, shinR: 200 };

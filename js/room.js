@@ -1,4 +1,4 @@
-import { fetched } from './fetched.js?v=e07ba1e2';
+import { fetched } from './fetched.js?v=466132f7';
 // ミニチュアの部屋。スピーカーは低音で押し出され、照明は音量で明るくなる。ときどきゴキブリとねずみが横切る。
 // 位置はすべて部屋の画像に対する割合(横 x, 縦 y)。cone は [中心x, 中心y, 半径x, 半径y, ドーム中心x, ドーム中心y]
 const ROOMS = {

@@ -54,6 +54,12 @@ input[type=range]::-moz-range-thumb { width: 1px; height: 3px; background: #fff;
   position: fixed; left: 0; right: 0; bottom: calc(var(--bar) + env(safe-area-inset-bottom) - 10px); text-align: center; pointer-events: none;
   color: #fff; font: 400 1.5rem/1.2 "Sedgwick Ave Display", cursive; text-shadow: 0 1px 6px rgb(0 0 0 / .6); animation: hint 1.6s ease-in-out infinite alternate;
 }
+.loading {
+  position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .3s;
+  color: #fff; font: 400 2.5rem/1.2 "Sedgwick Ave Display", cursive;
+}
+body:has(.loading) .bar { visibility: hidden; } /* 曲の準備ができるまでプレイヤーは出さない */
+.loading.on { opacity: 1; animation: hint .8s ease-in-out infinite alternate; }
 @keyframes hint { from { opacity: 1; } to { opacity: .45; } }
 
 @media (max-width: 720px) {

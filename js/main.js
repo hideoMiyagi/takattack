@@ -1,10 +1,10 @@
-import { Listener } from './audio.js?v=e07ba1e2';
-import { Puppet, MiniPuppet } from './puppet.js?v=e07ba1e2';
-import { Room } from './room.js?v=e07ba1e2';
-import { Camera } from './camera.js?v=e07ba1e2';
-import { fetched } from './fetched.js?v=e07ba1e2';
-import { Film } from './film.js?v=e07ba1e2';
-import { Lettering } from './lettering.js?v=e07ba1e2';
+import { Listener } from './audio.js?v=466132f7';
+import { Puppet, MiniPuppet } from './puppet.js?v=466132f7';
+import { Room } from './room.js?v=466132f7';
+import { Camera } from './camera.js?v=466132f7';
+import { fetched } from './fetched.js?v=466132f7';
+import { Film } from './film.js?v=466132f7';
+import { Lettering } from './lettering.js?v=466132f7';
 
 const $ = (id) => document.getElementById(id);
 const audio = $('audio'), stage = $('stage'), g = stage.getContext('2d'), seek = $('seek'), list = $('list'), title = $('title');
@@ -137,7 +137,9 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 
-say('読み込み中…');
+// 手書きの書体が届いてから出す(別の書体が一瞬見えるのを防ぐ)
+const loading = $('loading'), lit = () => loading.classList.add('on');
+document.fonts ? document.fonts.load('400 40px "Sedgwick Ave Display"', 'Loading').then(lit, lit) : lit();
 try {
   await document.fonts?.load('900 104px "Zen Kaku Gothic New"', '顔').catch(() => {});
   await puppet.init();
@@ -146,8 +148,9 @@ try {
   if (!tracks.length) throw new Error('曲がありません。public/music に音声ファイルを入れてください。');
   tracks.forEach((t, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = t.title; b.onclick = () => { openList(false); go(i, true); title.focus(); }; li.append(b); list.append(li); });
   if (tracks.length < 2) title.disabled = true;
-  select(0); say('');
+  select(0);
 } catch (e) { say(e.message); console.error(e); }
 await size(); addEventListener('resize', size);
+loading.remove();
 if (puppet.J && room.R) requestAnimationFrame(frame);
 autoplay();
