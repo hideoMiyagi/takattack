@@ -1,15 +1,16 @@
-import { Listener } from './audio.js?v=466132f7';
-import { Puppet, MiniPuppet } from './puppet.js?v=466132f7';
-import { Room } from './room.js?v=466132f7';
-import { Camera } from './camera.js?v=466132f7';
-import { fetched } from './fetched.js?v=466132f7';
-import { Film } from './film.js?v=466132f7';
-import { Lettering } from './lettering.js?v=466132f7';
+import { Listener } from './audio.js?v=bb15087d';
+import { Puppet, MiniPuppet } from './puppet.js?v=bb15087d';
+import { Room } from './room.js?v=bb15087d';
+import { Camera } from './camera.js?v=bb15087d';
+import { fetched } from './fetched.js?v=bb15087d';
+import { Film } from './film.js?v=bb15087d';
+import { Lettering } from './lettering.js?v=bb15087d';
+import { Lyrics } from './lyrics.js?v=bb15087d';
 
 const $ = (id) => document.getElementById(id);
 const audio = $('audio'), stage = $('stage'), g = stage.getContext('2d'), seek = $('seek'), list = $('list'), title = $('title');
 const kind = new URLSearchParams(location.search).get('body');
-const snd = new Listener(audio), room = new Room(), cam = new Camera(), film = new Film($('film')), name = new Lettering(title), puppet = kind === 'paper' ? new Puppet() : new MiniPuppet(kind === 'cloth' ? 'cloth' : 'toy'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const snd = new Listener(audio), room = new Room(), cam = new Camera(), film = new Film($('film')), name = new Lettering(title), lyrics = new Lyrics($('lyric')), puppet = kind === 'paper' ? new Puppet() : new MiniPuppet(kind === 'cloth' ? 'cloth' : 'toy'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 let tracks = [], now = 0, W = 0, H = 0, seeking = false;
 
 const say = (t) => { $('msg').textContent = t || ''; $('msg').hidden = !t; };
@@ -25,7 +26,7 @@ function size() {
 function select(i) {
   now = (i + tracks.length) % tracks.length;
   const t = tracks[now];
-  audio.src = t.src; name.set(t.title);
+  audio.src = t.src; name.set(t.title); lyrics.set(t.lyrics);
   document.title = `${t.title} | TAKATTACK`;
   [...list.querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-current', n === now));
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'TAKATTACK' });
@@ -127,6 +128,7 @@ function frame(t) {
   const feet = room.feet, s = Math.min(feet * .96 / 1130, W / 880);
   cam.update(dt, snd, on, calm.matches, held, { W, H, s, feet, room });
   film.update(dt, calm.matches); name.update(dt, calm.matches);
+  lyrics.update(audio.currentTime, !audio.paused && !snd.silent);
   const look = film.css + cam.css; if (stage.style.transform !== look) stage.style.transform = look;
   g.clearRect(0, 0, W, H);
   cam.begin(g);
