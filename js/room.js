@@ -1,4 +1,4 @@
-import { fetched } from './fetched.js?v=abe0136f';
+import { fetched } from './fetched.js?v=5286ea0e';
 // ミニチュアの部屋。スピーカーは低音で押し出され、照明は音量で明るくなる。ときどきゴキブリとねずみが横切る。
 // 位置はすべて部屋の画像に対する割合(横 x, 縦 y)。cone は [中心x, 中心y, 半径x, 半径y, ドーム中心x, ドーム中心y]
 // lamps は [x, y, 光の広がり, 光の色]。色を省くと電球の赤いにじみ
@@ -63,6 +63,12 @@ export class Room {
     this.soon = soon.map((t) => SCENES[t] || 'home'); if (this.R) this.ahead();
   }
   ahead() { for (const s of this.soon || []) this.image(s, this.key).catch(() => {}); }
+  // 寄りのときに重ねる、ボケた背景(scripts/room-blur.py で作る)。間に合わなければボケないだけ
+  blurs = {};
+  blurred(scene, key) {
+    const src = ROOMS[scene][key].src;
+    return this.blurs[src] ||= Promise.all(['soft', 'deep'].map((n) => load(src.replace('.webp', `-${n}.webp`)))).catch(() => { delete this.blurs[src]; return null; });
+  }
 
   // 画面の外から1匹出す。ゴキブリはたまに続けて出る
   spawn(kind, dir = Math.random() < .5 ? 1 : -1, late = 0) {
@@ -112,6 +118,7 @@ export class Room {
     const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.setTransform(d, 0, 0, d, 0, 0); g.drawImage(img, x, y, w, h);
     if (this.shownScene && this.shownScene !== scene && this.key === key) { this.old = this.still; this.fade = 1; }
     Object.assign(this, { key, R, img, x, y, w, h, W, H, d, still: c, feet: y + R.feet * h, shownScene: scene });
+    this.haze = null; this.blurred(scene, key).then((b) => { if (turn === this.turn) this.haze = b; });
     this.ahead();
   }
   update(dt, snd, on, calm) {
@@ -126,7 +133,8 @@ export class Room {
     if (!calm) this.crawl(dt, tick);
     if (tick || snd.kick) { this.clock = 0; this.shown = { pump: this.pump, glow: this.glow }; }
   }
-  back(g, close) {
+  // blur=背景のボケ(0〜1)
+  back(g, close, blur = 0) {
     if (!this.R) return;
     const { x, y, w, h, img, R, shown } = this;
     if (close) g.drawImage(img, x, y, w, h); else g.drawImage(this.still, 0, 0, this.W, this.H); // 寄る時は元の解像度から描く
@@ -140,6 +148,10 @@ export class Room {
       const bx = (cx - rx * 1.1) * img.width, by = (cy - ry * 1.1) * img.height, bw = rx * 2.2 * img.width, bh = ry * 2.2 * img.height;
       g.drawImage(img, bx, by, bw, bh, x + bx / img.width * w, y + by / img.height * h, bw / img.width * w, bh / img.height * h);
       g.restore();
+    }
+    if (blur > .01 && this.haze) {
+      const [soft, deep] = this.haze, put = (i, a) => { if (a > 0) { g.globalAlpha = Math.min(1, a); g.drawImage(i, x, y, w, h); } };
+      g.save(); put(soft, blur / .3); put(deep, (blur - .3) / .7); g.restore();
     }
     g.save(); g.globalCompositeOperation = 'screen';
     for (const [lx, ly, lw, tone] of R.lamps) {

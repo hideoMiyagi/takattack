@@ -1,16 +1,16 @@
 // 音に合わせて寄り引きとアングルを変えるカメラ。
 // 寄り・傾きは描画の変形、見上げ・斜めの遠近は canvas 自体を CSS の 3D で傾けて作る
-const RAD = Math.PI / 180, BASE = { fx: .5, fy: .5, z: 1, roll: 0, yaw: 0, pitch: 0 };
+const RAD = Math.PI / 180, BASE = { fx: .5, fy: .5, z: 1, roll: 0, yaw: 0, pitch: 0, blur: 0 };
 const rnd = (a, b) => a + Math.random() * (b - a), sign = () => (Math.random() < .5 ? -1 : 1), clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 
-// fx, fy=画面のどこを中心に見るか(割合), z=寄り, roll=傾き, yaw=斜め, pitch=正で見上げ・負で見下ろし(度)。push=映している間にさらに寄る量
+// fx, fy=画面のどこを中心に見るか(割合), z=寄り, roll=傾き, yaw=斜め, pitch=正で見上げ・負で見下ろし(度)。push=映している間にさらに寄る量, blur=背景のボケ(0〜1)
 const SHOTS = {
-  face: (v) => ({ fy: v.y(740), z: clamp(Math.min(v.H * .98 / (690 * v.s), v.W * .98 / (560 * v.s)), 1.15, 2), roll: rnd(-4, 4), push: .07 }),
+  face: (v) => ({ fy: v.y(740), z: clamp(Math.min(v.H * .98 / (690 * v.s), v.W * .98 / (560 * v.s)), 1.15, 2), roll: rnd(-4, 4), push: .07, blur: 1 }),
   low: (v) => ({ fy: v.y(600), z: 1.02, pitch: 21, roll: rnd(-3, 3), push: .05 }),
   high: (v) => ({ fy: v.y(760), z: 1.08, pitch: -19, push: .04 }),
-  side: (v) => ({ fy: v.y(760), z: 1.12, yaw: 22 * sign(), push: .04 }),
-  dutch: (v) => ({ fy: v.y(700), z: 1.24, roll: 8 * sign(), push: .04 }),
-  legs: (v) => ({ fy: v.y(190), z: 2, pitch: 8, push: .05 }),
+  side: (v) => ({ fy: v.y(760), z: 1.12, yaw: 22 * sign(), push: .04, blur: .3 }),
+  dutch: (v) => ({ fy: v.y(700), z: 1.24, roll: 8 * sign(), push: .04, blur: .65 }),
+  legs: (v) => ({ fy: v.y(190), z: 2, pitch: 8, push: .05, blur: 1 }),
   speaker: (v) => { const [cx, cy, rx] = v.cones[Math.random() < .5 ? 0 : 1]; return { fx: cx, fy: cy, z: clamp(v.W * .42 / (rx * v.W * 2), 1.5, 2), yaw: cx < .5 ? -8 : 8, push: .06 }; },
 };
 
