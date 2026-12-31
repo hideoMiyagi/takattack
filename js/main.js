@@ -1,10 +1,10 @@
-import { Listener } from './audio.js?v=b668f387';
-import { Puppet, MiniPuppet } from './puppet.js?v=b668f387';
-import { Room } from './room.js?v=b668f387';
-import { Camera } from './camera.js?v=b668f387';
-import { Film } from './film.js?v=b668f387';
-import { Lettering } from './lettering.js?v=b668f387';
-import { Lyrics } from './lyrics.js?v=b668f387';
+import { Listener } from './audio.js?v=abe0136f';
+import { Puppet, MiniPuppet } from './puppet.js?v=abe0136f';
+import { Room } from './room.js?v=abe0136f';
+import { Camera } from './camera.js?v=abe0136f';
+import { Film } from './film.js?v=abe0136f';
+import { Lettering } from './lettering.js?v=abe0136f';
+import { Lyrics } from './lyrics.js?v=abe0136f';
 
 const $ = (id) => document.getElementById(id);
 const audio = $('audio'), stage = $('stage'), g = stage.getContext('2d'), seek = $('seek'), list = $('list'), title = $('title');
@@ -149,7 +149,7 @@ const loading = $('loading'), lit = () => loading.classList.add('on');
 document.fonts ? document.fonts.load('400 40px "Sedgwick Ave Display"', 'Loading').then(lit, lit) : lit();
 try {
   await document.fonts?.load('900 104px "Zen Kaku Gothic New"', '顔').catch(() => {});
-  let failed; tracks = await fetch('tracks.json?v=b668f387').then((r) => r.json()).catch((e) => { failed = e; return []; });
+  let failed; tracks = await fetch('tracks.json?v=abe0136f').then((r) => r.json()).catch((e) => { failed = e; return []; });
   await puppet.init(tracks[0]?.title);
   if (failed) throw failed;
   if (!tracks.length) throw new Error('曲がありません。public/music に音声ファイルを入れてください。');

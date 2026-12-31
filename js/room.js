@@ -1,4 +1,4 @@
-import { fetched } from './fetched.js?v=b668f387';
+import { fetched } from './fetched.js?v=abe0136f';
 // ミニチュアの部屋。スピーカーは低音で押し出され、照明は音量で明るくなる。ときどきゴキブリとねずみが横切る。
 // 位置はすべて部屋の画像に対する割合(横 x, 縦 y)。cone は [中心x, 中心y, 半径x, 半径y, ドーム中心x, ドーム中心y]
 // lamps は [x, y, 光の広がり, 光の色]。色を省くと電球の赤いにじみ
@@ -14,6 +14,10 @@ const ROOMS = {
   apartment: {
     wide: { src: 'room/apartment-wide.webp', lamps: [[.281, .255, .15], [.709, .255, .15]], cones: [[.1567, .5425, .0571, .1166, .154, .5404], [.8426, .5425, .0571, .1166, .8473, .5404]] },
     tall: { src: 'room/apartment-tall.webp', lamps: [[.5, .19, .4]], cones: [[.171, .5608, .061, .0371, .1646, .5605], [.8272, .5599, .061, .0356, .8336, .5596]] },
+  },
+  park: {
+    wide: { src: 'room/park-wide.webp', lamps: [[.289, .272, .13], [.71, .272, .13]], cones: [[.153, .5438, .0571, .1166, .1503, .5417], [.8462, .5425, .0571, .1166, .8509, .5404]] },
+    tall: { src: 'room/park-tall.webp', lamps: [[.496, .461, .3]], cones: [[.2977, .6399, .052, .0316, .2921, .6397], [.6985, .6393, .0542, .0317, .7043, .639]] },
   },
   living: {
     wide: { src: 'room/living-wide.webp', lamps: [[.277, .269, .1], [.712, .269, .1]], cones: [[.153, .5438, .0571, .1166, .1503, .5417], [.847, .5438, .0571, .1166, .8517, .5417]] },
@@ -35,7 +39,7 @@ const ROOMS = {
 // 人形の足元と床の奥の高さ。どの部屋も同じ
 const SHAPE = { wide: { feet: .885, floor: .82 }, tall: { feet: .86, floor: .73 } };
 // 曲名ごとの部屋。ここに無い曲は home
-const SCENES = { SUIYOUBI: 'office', '10YA': 'apartment', LazyAfternoon: 'living', YORUNOYAMI: 'club', Vibes: 'records', KIMARI: 'home', Sunsetbeach: 'beach' };
+const SCENES = { SUIYOUBI: 'office', '10YA': 'park', LazyAfternoon: 'living', YORUNOYAMI: 'club', Vibes: 'records', KIMARI: 'home', Sunsetbeach: 'beach' };
 const FADE = .45; // 部屋が入れ替わる時間(秒)
 // 走る4コマを横に並べた画像。w,h=1コマの大きさ, base=足の裏の高さ, size=体長(横長 / 縦長の部屋の幅に対する割合)
 const PESTS = {
