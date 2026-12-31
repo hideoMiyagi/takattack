@@ -1,7 +1,7 @@
-import { fetched } from './fetched.js?v=678380de';
+import { fetched } from './fetched.js?v=399fb362';
 // 切り抜き人形。写真そのものは変形させず、関節の角度だけで動かす
-import { parts, mini, options } from './rig-config.js?v=678380de';
-import { placeholders } from './placeholder.js?v=678380de';
+import { parts, mini, outfits, options } from './rig-config.js?v=399fb362';
+import { placeholders } from './placeholder.js?v=399fb362';
 
 const RES = 1.6, INK = '#1c1216', RAD = Math.PI / 180;
 const LEN = { head: 400, torso: 285, upperArmL: 163, upperArmR: 163, foreArmL: 186, foreArmR: 186, thighL: 166, thighR: 166, shinL: 200, shinR: 200 };
@@ -238,30 +238,47 @@ export class Puppet {
 
 // ミニチュアの体に大きな実写の顔を載せた版。動きの仕組みは紙人形と同じで、肩・ひじ・股・ひざ・首・口が動く
 export class MiniPuppet extends Puppet {
-  constructor(body = 'toy') { super(); this.body = mini[body]; }
+  constructor(body = 'toy') { super(); this.base = mini[body]; }
   k = { head: .5, hop: .7, x: .5, sink: 30 };
   rest = pose(1, 14, [9, 4], [17, -14], [1, -1], [1, -1]);
 
-  async init() {
-    const P = this.body.parts, files = {};
-    await Promise.all([...new Set(Object.values(P).map((d) => d.src))].map(async (src) => { files[src] = await load(src); }));
-    const unit = mini.bodySize / (this.body.soleY - P.torso.neck[1]);
-    this.art = {}; this.len = {};
+  sets = new Map();
+  // 服1着ぶんのパーツを読んで組み立てる。一度作ったら使い回す
+  dress(body) {
+    if (!this.sets.has(body)) this.sets.set(body, this.build(body).catch((e) => { this.sets.delete(body); throw e; }));
+    return this.sets.get(body);
+  }
+  async build(body) {
+    const P = body.parts, files = {}, art = {}, len = {}; let at;
+    await Promise.all([...new Set([...Object.values(P), ...(body.reach ? [body.reach] : [])].map((d) => d.src))].map(async (src) => { files[src] = await load(src); }));
+    const unit = mini.bodySize / (body.soleY - P.torso.neck[1]);
     for (const [n, def] of Object.entries(P)) {
       const d = this.cut(files[def.src], def), [a, b] = n === 'torso' ? [d.hip, d.neck] : [d.from, d.to];
-      this.len[n] = Math.hypot(b[0] - a[0], b[1] - a[1]) * unit * (def.zoom || 1);
-      const p = place(d.image, a, b, this.len[n], n === 'torso' ? -1 : 1);
-      this.art[n] = trim(cutout(p, 0));
-      if (n === 'torso') this.at = Object.fromEntries(['neck', 'shoulderL', 'shoulderR', 'hipL', 'hipR'].map((k) => [k, p.map(d[k])]));
-      if (n.startsWith('shin')) this.art[n].soles = soles(this.art[n]);
+      len[n] = Math.hypot(b[0] - a[0], b[1] - a[1]) * unit * (def.zoom || 1);
+      const p = place(d.image, a, b, len[n], n === 'torso' ? -1 : 1);
+      art[n] = trim(cutout(p, 0));
+      if (n === 'torso') at = Object.fromEntries(['neck', 'shoulderL', 'shoulderR', 'hipL', 'hipR'].map((k) => [k, p.map(d[k])]));
+      if (n.startsWith('shin')) art[n].soles = soles(art[n]);
     }
-    if (this.body.reach) { // 大きく映るので、2倍の細かさで持つ
-      const f = this.body.reach, d = this.cut(await load(f.src), f), l = Math.hypot(d.to[0] - d.from[0], d.to[1] - d.from[1]) * f.size;
-      this.art.reach = trim(cutout(place(d.image, d.from, d.to, l * 2, 1), 0)); this.len.reach = l;
+    if (body.reach) { // 大きく映るので、2倍の細かさで持つ
+      const f = body.reach, d = this.cut(files[f.src], f), l = Math.hypot(d.to[0] - d.from[0], d.to[1] - d.from[1]) * f.size;
+      art.reach = trim(cutout(place(d.image, d.from, d.to, l * 2, 1), 0)); len.reach = l;
     }
+    return { body, art, len, at };
+  }
+  put({ body, art, len, at }) { this.body = body; this.art = { ...art, head: this.head }; this.len = len; this.at = at; }
+  // 曲に合わせて着替える。soon=次に来そうな曲の服は先に読んでおく
+  look(title) { return this.base === mini.toy && outfits[title] || this.base; }
+  async song(title, soon = []) {
+    const body = this.want = this.look(title), set = await this.dress(body);
+    if (this.want === body && this.body !== body) this.put(set);
+    for (const t of soon) this.dress(this.look(t)).catch(() => {});
+  }
+  async init(title) {
     const face = mini.faces[new URLSearchParams(location.search).get('face')] || mini.faces[mini.face];
-    this.art.head = makeHead({ ...face, image: await load(face.src) }, mini.headSize, 0);
-    this.reset();
+    const [set, image] = await Promise.all([this.dress(this.look(title)), load(face.src)]);
+    this.head = makeHead({ ...face, image }, mini.headSize, 0);
+    this.put(set); this.reset();
   }
   reset() { this.left = 0; this.wait = 3; this.reachV = 0; this.turn = 0; super.reset(); }
   nextPose() {

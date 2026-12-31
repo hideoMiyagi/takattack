@@ -1,10 +1,10 @@
-import { Listener } from './audio.js?v=678380de';
-import { Puppet, MiniPuppet } from './puppet.js?v=678380de';
-import { Room } from './room.js?v=678380de';
-import { Camera } from './camera.js?v=678380de';
-import { Film } from './film.js?v=678380de';
-import { Lettering } from './lettering.js?v=678380de';
-import { Lyrics } from './lyrics.js?v=678380de';
+import { Listener } from './audio.js?v=399fb362';
+import { Puppet, MiniPuppet } from './puppet.js?v=399fb362';
+import { Room } from './room.js?v=399fb362';
+import { Camera } from './camera.js?v=399fb362';
+import { Film } from './film.js?v=399fb362';
+import { Lettering } from './lettering.js?v=399fb362';
+import { Lyrics } from './lyrics.js?v=399fb362';
 
 const $ = (id) => document.getElementById(id);
 const audio = $('audio'), stage = $('stage'), g = stage.getContext('2d'), seek = $('seek'), list = $('list'), title = $('title');
@@ -26,7 +26,8 @@ function select(i) {
   now = (i + tracks.length) % tracks.length;
   const t = tracks[now];
   audio.src = t.src; name.set(t.title); lyrics.set(t.lyrics);
-  room.song(t.title, [1, -1].map((n) => tracks[(now + n + tracks.length) % tracks.length].title)).catch((e) => say(e.message));
+  const soon = [1, -1].map((n) => tracks[(now + n + tracks.length) % tracks.length].title);
+  for (const x of [room, puppet]) x.song?.(t.title, soon).catch((e) => say(e.message));
   document.title = `${t.title} | TAKATTACK`;
   [...list.querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-current', n === now));
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'TAKATTACK' });
@@ -148,8 +149,9 @@ const loading = $('loading'), lit = () => loading.classList.add('on');
 document.fonts ? document.fonts.load('400 40px "Sedgwick Ave Display"', 'Loading').then(lit, lit) : lit();
 try {
   await document.fonts?.load('900 104px "Zen Kaku Gothic New"', '顔').catch(() => {});
-  await puppet.init();
-  tracks = await (await fetch('tracks.json?v=678380de')).json();
+  let failed; tracks = await fetch('tracks.json?v=399fb362').then((r) => r.json()).catch((e) => { failed = e; return []; });
+  await puppet.init(tracks[0]?.title);
+  if (failed) throw failed;
   if (!tracks.length) throw new Error('曲がありません。public/music に音声ファイルを入れてください。');
   tracks.forEach((t, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = t.title; b.onclick = () => { openList(false); go(i, true); title.focus(); }; li.append(b); list.append(li); });
   if (tracks.length < 2) title.disabled = true; else $('skip').hidden = false;
