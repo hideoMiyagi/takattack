@@ -1,10 +1,10 @@
-import { Listener } from './audio.js';
-import { Puppet, MiniPuppet } from './puppet.js';
-import { Room } from './room.js';
-import { Camera } from './camera.js';
-import { fetched } from './fetched.js';
-import { Film } from './film.js';
-import { Lettering } from './lettering.js';
+import { Listener } from './audio.js?v=e07ba1e2';
+import { Puppet, MiniPuppet } from './puppet.js?v=e07ba1e2';
+import { Room } from './room.js?v=e07ba1e2';
+import { Camera } from './camera.js?v=e07ba1e2';
+import { fetched } from './fetched.js?v=e07ba1e2';
+import { Film } from './film.js?v=e07ba1e2';
+import { Lettering } from './lettering.js?v=e07ba1e2';
 
 const $ = (id) => document.getElementById(id);
 const audio = $('audio'), stage = $('stage'), g = stage.getContext('2d'), seek = $('seek'), list = $('list'), title = $('title');
